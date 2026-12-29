@@ -44,6 +44,8 @@ exports.getSigleOrder = catchAsyncErrors(async (req, res, next) => {
   res.status(200).json(order);
 });
 
+exports.getSingleOrder = exports.getSigleOrder;
+
 //get logged in user orders
 exports.myOrders = catchAsyncErrors(async (req, res, next) => {
   const orders = await Order.find({ user: req.user._id });
@@ -76,9 +78,9 @@ exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
     return next(new Errorhandler("This order is already delivered", 400));
   }
 
-  order.orderItems.forEach(async (o) => {
-    await updateStock(o.product, o.quantity);
-  });
+  await Promise.all(
+    order.orderItems.map((item) => updateStock(item.product, item.quantity))
+  );
 
   order.orderStatus = req.body.status;
 
@@ -94,6 +96,14 @@ exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
 async function updateStock(id, quantity) {
   const product = await Product.findById(id);
 
+  if (!product) {
+    throw new Error(`Product ${id} not found`);
+  }
+
+  if (product.stock < quantity) {
+    throw new Error(`Insufficient stock for product ${id}`);
+  }
+
   product.stock -= quantity;
 
   await product.save();
@@ -107,7 +117,7 @@ exports.deleteOrder = catchAsyncErrors(async (req, res, next) => {
     return next(new Errorhandler("Order with this id does not exist", 401));
   }
 
-  await order.remove();
+  await order.deleteOne();
 
   res.status(200).json(order);
 });

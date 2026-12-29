@@ -1,7 +1,7 @@
 const express = require("express");
 const {
   newOrder,
-  getSigleOrder,
+  getSingleOrder,
   myOrders,
   getAllOrders,
   updateOrder,
@@ -10,7 +10,7 @@ const {
 const router = express.Router();
 
 const { isAuthenticatedUser, authorizeRoles } = require("../middleware/auth");
-router.route("/order/:id").get(isAuthenticatedUser, getSigleOrder);
+router.route("/order/:id").get(isAuthenticatedUser, getSingleOrder);
 
 router.route("/order/new").post(isAuthenticatedUser, newOrder);
 

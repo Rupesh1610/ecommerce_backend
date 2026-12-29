@@ -1,6 +1,6 @@
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const Product = require("../models/productModel");
-const ApiFeatures = require("../utils/Apifeatures");
+const ApiFeatures = require("../utils/apifeatures");
 const Errorhandler = require("../utils/errorhandler");
 
 // create product --admin
@@ -58,7 +58,7 @@ exports.deleteProduct = catchAsyncErrors(async (req, res, next) => {
     return next(new Errorhandler("Product not found", 404));
   }
 
-  product.remove();
+  await product.deleteOne();
   res.json({ message: "product deleted" });
 });
 
@@ -74,6 +74,9 @@ exports.createProductReview = catchAsyncErrors(async (req, res, next) => {
   };
 
   const product = await Product.findById(productId);
+  if (!product) {
+    return next(new Errorhandler("Product not found", 404));
+  }
 
   const isReviewed = product.reviews.find(
     (rev) => rev.user.toString() === req.user._id.toString()
@@ -123,16 +126,16 @@ exports.deleteReviews = catchAsyncErrors(async (req, res, next) => {
     return next(new Errorhandler("Product not found", 400));
   }
 
-  const reviews = product.reviews.filter((rev) => {
-    rev._id.toString() !== rev.query.id.toString();
-  });
+  const reviews = product.reviews.filter(
+    (rev) => rev._id.toString() !== req.query.id.toString()
+  );
 
   let sum = 0;
   reviews.forEach((rev) => {
     sum += rev.rating;
   });
 
-  const avgRating = sum / reviews.length;
+  const avgRating = reviews.length ? sum / reviews.length : 0;
 
   const numOfReviews = reviews.length;
 

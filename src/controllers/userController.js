@@ -106,6 +106,12 @@ exports.forgotPassword = catchAsyncErrors(async (req, res, next) => {
 
 //Reset password
 exports.resetPassword = catchAsyncErrors(async (req, res, next) => {
+  const crypto = require("crypto");
+  const resetPasswordToken = crypto
+    .createHash("sha256")
+    .update(req.params.token)
+    .digest("hex");
+
   const user = await User.findOne({
     resetPasswordToken,
     resetPasswordExpire: { $gt: Date.now() },
@@ -156,8 +162,6 @@ exports.updatePassword = catchAsyncErrors(async (req, res, next) => {
   await user.save();
 
   sendToken(user, 200, res);
-
-  res.status(200).json(user);
 });
 
 //update profile
@@ -213,9 +217,13 @@ exports.updateUserRole = catchAsyncErrors(async (req, res, next) => {
 
 //delete user --- admin
 exports.deleteUser = catchAsyncErrors(async (req, res, next) => {
-  const user = await User.findById(req.user.id);
+  const user = await User.findById(req.params.id);
 
-  user.remove();
+  if (!user) {
+    return next(new Errorhandler("User not found", 404));
+  }
+
+  await user.deleteOne();
 
   res.status(200).json({ message: "user deleted" });
 });

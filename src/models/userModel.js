@@ -43,10 +43,9 @@ const userSchema = new mongoose.Schema({
 
 //hashing the password
 userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) {
-    next();
-  }
+  if (!this.isModified("password")) return next();
   this.password = await bcrypt.hash(this.password, 10);
+  next();
 });
 
 //generating the jwt token
@@ -56,10 +55,9 @@ userSchema.methods.getJWTToken = function () {
   });
 };
 
-//compare password in login
-// userSchema.methods.comparePassword = async function (givenPassword) {
-//   return await bcrypt.compare(givenPassword, this.password);
-// };
+userSchema.methods.comparePassword = async function (givenPassword) {
+  return bcrypt.compare(givenPassword, this.password);
+};
 
 //generating password reset token
 userSchema.methods.getResetPasswordToken = function () {
